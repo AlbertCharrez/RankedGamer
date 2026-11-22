@@ -1,6 +1,7 @@
 import PlayerSearch from "../Components/PlayerSearch";
 import CS2CasualTab from "./CS2CasualTab";
 import CS2CompetitiveTab from "./CS2CompetitiveTab";
+import CS2FriendsTab from "./CS2FriendsTab";
 import { useState } from 'react';
 
 export default function CS2Tab() {
@@ -16,6 +17,10 @@ export default function CS2Tab() {
   {
     return <CS2CompetitiveTab onBack ={() => setActiveMode(null)} />;
   }
+  if (activeMode === 'friends') {
+    return <CS2FriendsTab onBack={() => setActiveMode(null)} />;
+  }
+
 
   return (
     <div
@@ -66,6 +71,20 @@ export default function CS2Tab() {
             }}
           >
             Competitive Statistics
+          </button>
+          <button
+            onClick={() => setActiveMode('friends')}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '6px',
+              border: 'none',
+              cursor: 'pointer',
+              backgroundColor: activeMode === 'friends' ? '#ff4655' : '#333',
+              color: 'white',
+              fontWeight: 'bold',
+            }}
+          >
+            Friends List
           </button>
         </div>
       </div>
