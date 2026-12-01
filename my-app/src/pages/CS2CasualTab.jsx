@@ -1,29 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import PlayerSearch from "../Components/PlayerSearch";
 import StatCard from '../Components/Cs2cmp';
+import { parseSteamId } from '../profile/accounts';
 
 export default function CS2CasualTab({ onBack }) {
   const [playerData, setPlayerData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [searchNickname, setSearchNickname] = useState('your_faceit_nickname'); // Replace with default or input state
+  // Change state name to searchQuery so it can hold nicknames OR Steam ids or steam urls
+  const [searchQuery, setSearchQuery] = useState('your_faceit_nickname');
 
-  // Fetch live data from FACEIT API
+  // Fetch live data from FACEIT api allowing either nuicknames or steam ids
   useEffect(() => {
     const fetchFaceitData = async () => {
-      if (!searchNickname) return;
+      if (!searchQuery) return;
       setLoading(true);
       setError(null);
 
       try {
-        const response = await fetch(
-          `https://open.faceit.com/data/v4/players?nickname=${searchNickname}`,
-          {
-            headers: {
-              Authorization: `Bearer ${import.meta.env.VITE_FACEIT_API_KEY}`,
-            },
-          }
-        );
+        const trimmed = searchQuery.trim();
+        // Check if the input is a 17-digit Steam ID or Steam profile link simmilar to what the deadlock stuff uses
+        const steamId = parseSteamId(trimmed);
+
+        // build correct endpoint
+        const endpoint = steamId
+          ? `https://open.faceit.com/data/v4/players?game=cs2&game_player_id=${steamId}`
+          : `https://open.faceit.com/data/v4/players?nickname=${encodeURIComponent(trimmed)}`;
+
+        const response = await fetch(endpoint, {
+          headers: {
+            Authorization: `Bearer ${import.meta.env.VITE_FACEIT_API_KEY}`,
+          },
+        });
 
         if (!response.ok) {
           throw new Error(`Failed to fetch player stats (${response.statusText})`);
@@ -39,7 +47,7 @@ export default function CS2CasualTab({ onBack }) {
     };
 
     fetchFaceitData();
-  }, [searchNickname]);
+  }, [searchQuery]);  
 
   // Dynamically map API response to your stat cards (falling back to placeholders if loading)
   const casualCards = [
