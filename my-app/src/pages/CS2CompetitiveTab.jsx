@@ -1,29 +1,81 @@
-import React from 'react';
-import PlayerSearch from "../Components/PlayerSearch";
-import StatCard from '../Components/Cs2cmp';
+import React, { useState, useEffect } from 'react';
+import SearchBubble from '../components/SearchBubble/SearchBubble';
+import StatCard from '../components/SearchBubble/Cs2cmp';
+import { parseSteamId } from '../features/profile/accounts';
 
 export default function CS2CompetitiveTab({ onBack }) {
-  // Competitive stats data array
+  const [playerData, setPlayerData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Fetch live FACEIT stats supporting nicknames or Steam IDs/URLs
+  useEffect(() => {
+    const fetchFaceitData = async () => {
+      if (!searchQuery) return;
+      setLoading(true);
+      setError(null);
+      setPlayerData(null);
+
+      try {
+        const trimmed = searchQuery.trim();
+        const steamId = parseSteamId(trimmed);
+
+        const endpoint = steamId
+          ? `https://open.faceit.com/data/v4/players?game=cs2&game_player_id=${steamId}`
+          : `https://open.faceit.com/data/v4/players?nickname=${encodeURIComponent(trimmed)}`;
+
+        const response = await fetch(endpoint, {
+          headers: {
+            Authorization: `Bearer ${import.meta.env.VITE_FACEIT_API_KEY}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch player stats (${response.statusText})`);
+        }
+
+        const data = await response.json();
+        setPlayerData(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFaceitData();
+  }, [searchQuery]);  
+
+  // Dynamically map API response to your competitive card UI
   const competitiveCards = [
-    { type: 'rank', label: 'Premier Rank', tier: 'Diamond II', rr: 75, icon: '/cs2character.png' },
     { 
       type: 'combined', 
-      label: 'Damage / Round', 
-      value: '154.2', 
-      sub: 'Top 15% Rating', 
-      secondLabel: 'K/D Ratio', 
-      secondValue: '1.24', 
-      secondSub: '412 K / 332 D' 
+      label: 'FACEIT Level', 
+      value: playerData?.games?.cs2?.skill_level ? `Level ${playerData.games.cs2.skill_level}` : 'N/A', 
+      sub: 'Skill Group', 
+      secondLabel: 'FACEIT ELO', 
+      secondValue: playerData?.games?.cs2?.faceit_elo?.toString() || '0', 
+      secondSub: 'Global Ranking' 
     },
-    { type: 'rival', label: 'Last Match Rival', player: 'xX_Shadow_Xx', headToHead: '2 - 6', detail: 'Most used: AK-47' },
-    { label: 'Headshot %', value: '26.8%', sub: '110 Total HS' },
-    { label: 'Win Rate', value: '54.5%', sub: '24W - 20L' }
+    { 
+      type: 'combined', 
+      label: 'Player Info', 
+      value: playerData?.nickname || 'Unknown', 
+      sub: 'Nickname', 
+      secondLabel: 'Country', 
+      secondValue: playerData?.country || 'N/A', 
+      secondSub: 'Region' 
+    },
+    { type: 'rival', label: 'Matchmaking Status', player: playerData?.games?.cs2?.region || 'EU/NA', headToHead: 'Active', detail: `Status: ${playerData?.status || 'Online'}` },
+    { label: 'Platform ID', value: playerData?.player_id ? 'Connected' : 'Unlinked', sub: 'FACEIT Verified' },
+    { label: 'CS2 Integration', value: playerData?.activated_games?.includes('cs2') ? 'Enabled' : 'Disabled', sub: 'Game Access' }
   ];
 
   return (
     <div
       style={{
-        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.75)), url('background2cs2.jpg')`,
+        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.75)), url('/background2cs2.jpg')`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         minHeight: '85vh',
@@ -48,9 +100,14 @@ export default function CS2CompetitiveTab({ onBack }) {
       </button>
 
       <h2 style={{ marginBottom: '15px' }}>Competitive CS2 Statistics</h2>
-      <PlayerSearch />
+      
+      {/* Search input wired to state */}
+      <SearchBubble value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
 
-      {/* Card Grid structuer */}
+      {loading && <p style={{ color: '#fb923c', marginTop: '10px' }}>Loading live FACEIT stats...</p>}
+      {error && <p style={{ color: '#ef4444', marginTop: '10px' }}>Error loading data: {error}</p>}
+
+      {/* Card Grid structure preserving your exact UI */}
       <div 
         style={{ 
           display: 'grid', 

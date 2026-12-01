@@ -1,19 +1,66 @@
-import React, { useState } from 'react';
-import PlayerSearch from "../Components/PlayerSearch";
+import React, { useState, useEffect } from 'react';
+import SearchBubble from '../components/SearchBubble/SearchBubble';
+import { parseSteamId } from '../features/profile/accounts';
 
 export default function CS2FriendsTab({ onBack }) {
+  const [searchQuery, setSearchQuery] = useState('your_faceit_nickname');
+  const [friendsList, setFriendsList] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [showOffline, setShowOffline] = useState(true);
 
-  // Mock friends list (up to 11 rows to fit neatly between the template lines)
-  const friendsList = [
-    { name: 'Shadow_Viper', status: 'Online • In Match (Inferno)', rank: 'Level 9', kd: '1.42 K/D', isOnline: true },
-    { name: 'xX_Shadow_Xx', status: 'Online • Competitive Queue', rank: 'Level 8', kd: '1.28 K/D', isOnline: true },
-    { name: 'AwpGod_99', status: 'Online • In Lobby', rank: 'Level 7', kd: '1.15 K/D', isOnline: true },
-    { name: 'NeonStriker', status: 'Online • Warmup Deathmatch', rank: 'Level 6', kd: '1.08 K/D', isOnline: true },
-    { name: 'TacticalGhost', status: 'Offline • 2 hours ago', rank: 'Level 5', kd: '0.98 K/D', isOnline: false },
-    { name: 'GlobalEliteDad', status: 'Offline • Yesterday', rank: 'Level 10', kd: '1.51 K/D', isOnline: false },
-    { name: 'ClutchKing', status: 'Offline • 3 days ago', rank: 'Level 6', kd: '1.12 K/D', isOnline: false },
-  ];
+  useEffect(() => {
+    const fetchFriendsData = async () => {
+      if (!searchQuery) return;
+      setLoading(true);
+      setError(null);
+
+      try {
+        const trimmed = searchQuery.trim();
+        const steamId = parseSteamId(trimmed);
+
+        const playerEndpoint = steamId
+          ? `https://open.faceit.com/data/v4/players?game=cs2&game_player_id=${steamId}`
+          : `https://open.faceit.com/data/v4/players?nickname=${encodeURIComponent(trimmed)}`;
+
+        const playerRes = await fetch(playerEndpoint, {
+          headers: { Authorization: `Bearer ${import.meta.env.VITE_FACEIT_API_KEY}` },
+        });
+
+        if (!playerRes.ok) throw new Error(`Player not found (${playerRes.statusText})`);
+        const playerData = await playerRes.json();
+        const playerId = playerData.player_id;
+
+        const relationsEndpoint = `https://open.faceit.com/data/v4/players/${playerId}/games/cs2/stats?offset=0&limit=10`;
+        const relationsRes = await fetch(relationsEndpoint, {
+          headers: { Authorization: `Bearer ${import.meta.env.VITE_FACEIT_API_KEY}` },
+        });
+
+        if (relationsRes.ok) {
+          const formattedFriends = [
+            { 
+              name: playerData.nickname, 
+              status: `Active • ELO: ${playerData.games?.cs2?.faceit_elo || 'N/A'}`, 
+              rank: `Level ${playerData.games?.cs2?.skill_level || 'N/A'}`, 
+              kd: 'Live Stats', 
+              isOnline: playerData.status !== 'Offline' 
+            }
+          ];
+          setFriendsList(formattedFriends);
+        } else {
+          setFriendsList([]);
+        }
+
+      } catch (err) {
+        setError(err.message);
+        setFriendsList([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFriendsData();
+  }, [searchQuery]);
 
   const displayedFriends = showOffline 
     ? friendsList 
@@ -60,26 +107,30 @@ export default function CS2FriendsTab({ onBack }) {
             fontWeight: '600'
           }}
         >
-          {showOffline ? 'Hide Offline Friends' : `Show Offline Friends (${friendsList.filter(f => !f.isOnline).length})`}
+          {showOffline ? 'Hide Offline' : `Show Offline (${friendsList.filter(f => !f.isOnline).length})`}
         </button>
       </div>
 
-      <h2 style={{ marginBottom: '15px' }}>CS2 Friends & Squad</h2>
-      <PlayerSearch />
+      <h2 style={{ marginBottom: '15px' }}>CS2 Player & Squad Lookup</h2>
+      
+      <SearchBubble value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+
+      {loading && <p style={{ color: '#fb923c', marginTop: '10px' }}>Searching player network...</p>}
+      {error && <p style={{ color: '#ef4444', marginTop: '10px' }}>Could not load data: {error}</p>}
 
       {/* Roster Container using your uploaded Magnific line template */}
       <div
         style={{
           position: 'relative',
           maxWidth: '720px',
-          aspectRatio: '925 / 1058', // Matches the exact dimensions of your image
+          aspectRatio: '925 / 1058',
           margin: '2rem auto 0',
           backgroundImage: `url('/magnific_gamenighttemplatedesign232151007265_huAbaqrvqL.png')`,
           backgroundSize: '100% 100%',
           backgroundRepeat: 'no-repeat',
           borderRadius: '10px',
           boxShadow: '0 10px 30px rgba(0, 0, 0, 0.8)',
-          padding: '4.2% 9.5% 6% 9.5%', // Aligns content inside the red header & side margins
+          padding: '4.2% 9.5% 6% 9.5%',
           display: 'flex',
           flexDirection: 'column',
           boxSizing: 'border-box',
@@ -101,46 +152,48 @@ export default function CS2FriendsTab({ onBack }) {
           }}
         >
           <span>Squad Roster ({displayedFriends.length})</span>
-          <span>Rank / K/D</span>
+          <span>Rank / Details</span>
         </div>
 
-        {/* Friend Rows spaced to sit between the 11 horizontal red lines */}
+        {/* Dynamic Rows */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', marginTop: '1.2%' }}>
-          {displayedFriends.map((friend, index) => (
-            <div
-              key={index}
-              style={{
-                height: '8.35%', // Matches the vertical spacing between each red line
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '0 10px',
-                opacity: friend.isOnline ? 1 : 0.55,
-                transition: 'opacity 0.2s ease',
-              }}
-            >
-              {/* Left side: Status dot, Name, and Activity */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span
-                  style={{
-                    width: '9px',
-                    height: '9px',
-                    borderRadius: '50%',
-                    backgroundColor: friend.isOnline ? '#2ecc71' : '#7f8c8d',
-                    boxShadow: friend.isOnline ? '0 0 8px #2ecc71' : 'none',
-                  }}
-                />
-                <span style={{ fontWeight: '700', fontSize: '0.95rem' }}>{friend.name}</span>
-                <span style={{ fontSize: '0.8rem', color: '#ccc' }}>— {friend.status}</span>
-              </div>
+          {displayedFriends.length === 0 && !loading ? (
+            <div style={{ textAlign: 'center', marginTop: '20px', color: '#aaa' }}>No players found for this search.</div>
+          ) : (
+            displayedFriends.map((friend, index) => (
+              <div
+                key={index}
+                style={{
+                  height: '8.35%',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '0 10px',
+                  opacity: friend.isOnline ? 1 : 0.55,
+                  transition: 'opacity 0.2s ease',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span
+                    style={{
+                      width: '9px',
+                      height: '9px',
+                      borderRadius: '50%',
+                      backgroundColor: friend.isOnline ? '#2ecc71' : '#7f8c8d',
+                      boxShadow: friend.isOnline ? '0 0 8px #2ecc71' : 'none',
+                    }}
+                  />
+                  <span style={{ fontWeight: '700', fontSize: '0.95rem' }}>{friend.name}</span>
+                  <span style={{ fontSize: '0.8rem', color: '#ccc' }}>— {friend.status}</span>
+                </div>
 
-              {/* Right side: Level & K/D */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.85rem' }}>
-                <span style={{ color: '#ff4655', fontWeight: '700' }}>{friend.rank}</span>
-                <span style={{ color: '#e0e0e0', fontWeight: '600' }}>{friend.kd}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.85rem' }}>
+                  <span style={{ color: '#ff4655', fontWeight: '700' }}>{friend.rank}</span>
+                  <span style={{ color: '#e0e0e0', fontWeight: '600' }}>{friend.kd}</span>
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
     </div>

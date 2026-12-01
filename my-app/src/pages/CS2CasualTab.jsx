@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import PlayerSearch from "../Components/PlayerSearch";
-import StatCard from '../Components/Cs2cmp';
-import { parseSteamId } from '../profile/accounts';
+import SearchBubble from '../components/SearchBubble/SearchBubble';
+import StatCard from '../components/SearchBubble/Cs2cmp';
+import { parseSteamId } from '../features/profile/accounts';
 
 export default function CS2CasualTab({ onBack }) {
   const [playerData, setPlayerData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   // Change state name to searchQuery so it can hold nicknames OR Steam ids or steam urls
-  const [searchQuery, setSearchQuery] = useState('your_faceit_nickname');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Fetch live data from FACEIT api allowing either nuicknames or steam ids
   useEffect(() => {
@@ -34,8 +34,10 @@ export default function CS2CasualTab({ onBack }) {
         });
 
         if (!response.ok) {
-          throw new Error(`Failed to fetch player stats (${response.statusText})`);
-        }
+        throw new Error(
+        `FACEIT API Error: ${response.status} - ${response.statusText}`
+      );
+}
 
         const data = await response.json();
         setPlayerData(data);
@@ -95,7 +97,7 @@ export default function CS2CasualTab({ onBack }) {
       </button>
 
       <h2 style={{ marginBottom: '15px' }}>Casual CS2 Statistics</h2>
-      <PlayerSearch />
+      <SearchBubble value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
 
       {loading && <p style={{ color: '#fb923c', marginTop: '10px' }}>Loading live FACEIT stats...</p>}
       {error && <p style={{ color: '#ef4444', marginTop: '10px' }}>Error loading data: {error}</p>}
