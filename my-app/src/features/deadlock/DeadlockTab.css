@@ -815,3 +815,35 @@
     max-width: 250px;
   }
 }
+
+.deadlock-panel {
+  width: 100%;
+}
+
+.deadlock-panel-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+
+.deadlock-panel-last-checked {
+  color: #aaa;
+  font-size: 0.85rem;
+}
+
+.deadlock-panel-refresh {
+  padding: 9px 16px;
+  border: 1px solid #555;
+  border-radius: 6px;
+  background: #252525;
+  color: white;
+  cursor: pointer;
+}
+
+.deadlock-panel-refresh:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

@@ -4,6 +4,7 @@ import DeadlockPlayerSearch from "./DeadlockPlayerSearch";
 import DeadlockLeaderboard, {
   DeadlockLeaderboardPreview
 } from "./DeadlockLeaderboard";
+import DeadlockPanel from "./DeadlockPanel";
 import DeadlockStats from "./DeadlockStats";
 import RankComparison from "../games/RankComparison";
 import {
@@ -21,6 +22,7 @@ export default function DeadlockTab({
   onSignupClick
 }) {
   const [selectedSection, setSelectedSection] = useState("overview");
+  const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0);
 
   // Get the Steam ID connected to this user.
   const steamId = user?.steamId;
@@ -82,7 +84,7 @@ export default function DeadlockTab({
     return () => {
       cancelled = true;
     };
-  }, [steamId]);
+  }, [steamId, dashboardRefreshKey]);
 
   // Calculate overall statistics when match data is available.
   const matches = deadlockData.matches;
@@ -295,6 +297,13 @@ export default function DeadlockTab({
         <DeadlockPlayerSearch />
       </section>
 
+      <DeadlockPanel
+        steamId={steamId}
+        onRefresh={setDashboardRefreshKey}
+      >
+        {(refreshKey) => (
+          <>
+        
       {/* NAVIGATION */}
       <nav className="deadlock-section-nav">
         <button
@@ -569,7 +578,10 @@ export default function DeadlockTab({
                   </div>
                 </div>
 
-                <RankComparison steamId={steamId} />
+                <RankComparison
+                  steamId={steamId}
+                  refreshKey={refreshKey}
+                />
               </div>
             </>
           ) : (
@@ -594,6 +606,7 @@ export default function DeadlockTab({
             <DeadlockStats
               steamId={steamId}
               recentCount={20}
+              refreshKey={refreshKey}
             />
           ) : (
             renderDataNotice()
@@ -608,7 +621,9 @@ export default function DeadlockTab({
           <DeadlockLeaderboard />
         </section>
       )}
-
+          </>
+         )}
+        </DeadlockPanel>
     </div>
   );
 }
