@@ -102,7 +102,7 @@ export default function CS2CompetitiveTab({ onBack }) {
       <h2 style={{ marginBottom: '15px' }}>Competitive CS2 Statistics</h2>
       
       {/* Search input wired to state */}
-      <SearchBubble value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+      <SearchBubble onSearch={(query) => setSearchQuery(query)} />
 
       {loading && <p style={{ color: '#fb923c', marginTop: '10px' }}>Loading live FACEIT stats...</p>}
       {error && <p style={{ color: '#ef4444', marginTop: '10px' }}>Error loading data: {error}</p>}

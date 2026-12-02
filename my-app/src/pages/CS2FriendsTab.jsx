@@ -113,7 +113,7 @@ export default function CS2FriendsTab({ onBack }) {
 
       <h2 style={{ marginBottom: '15px' }}>CS2 Player & Squad Lookup</h2>
       
-      <SearchBubble value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+      <SearchBubble onSearch={(query) => setSearchQuery(query)} />
 
       {loading && <p style={{ color: '#fb923c', marginTop: '10px' }}>Searching player network...</p>}
       {error && <p style={{ color: '#ef4444', marginTop: '10px' }}>Could not load data: {error}</p>}

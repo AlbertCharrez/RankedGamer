@@ -97,7 +97,7 @@ export default function CS2CasualTab({ onBack }) {
       </button>
 
       <h2 style={{ marginBottom: '15px' }}>Casual CS2 Statistics</h2>
-      <SearchBubble value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+      <SearchBubble onSearch={(query) => setSearchQuery(query)} />
 
       {loading && <p style={{ color: '#fb923c', marginTop: '10px' }}>Loading live FACEIT stats...</p>}
       {error && <p style={{ color: '#ef4444', marginTop: '10px' }}>Error loading data: {error}</p>}
