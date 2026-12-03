@@ -35,13 +35,20 @@ export default function RivalsProfileStats({ uid, recentCount = 5, refreshKey = 
     return <div className="stats-card muted">No Marvel Rivals player was found for UID {uid}.</div>;
   }
 
-  const { name, level, rank, rankImage, modes, heroes, matches } = state.data;
+  const { name, level, rank, rankImage, modes, heroes, matches, sample, reason } = state.data;
   const s = modes[mode];
   const topHeroes = heroes[mode].slice(0, 5);
   const recent = matches.slice(0, recentCount);
 
   return (
-    <div className="stats-card">
+    <div className={sample ? "stats-card sample-data" : "stats-card"}>
+      {sample && (
+        <div className="sample-banner">
+          <strong>Sample data — not real stats.</strong> {reason} Real stats for UID {uid} will appear here
+          automatically once the Marvel Rivals stats service is back.
+        </div>
+      )}
+
       <div className="rivals-header">
         {rankImage && <img className="rivals-rank-icon" src={rankImage} alt="" />}
         <div>

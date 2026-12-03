@@ -826,6 +826,20 @@ img.avatar { object-fit: cover; }
 .rivals-header strong { color: #fff; font-size: 1.1rem; }
 .rivals-rank-icon { width: 44px; height: 44px; object-fit: contain; }
 
+/* sample data shown while the Rivals API is unavailable */
+.sample-banner {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px dashed #e0a33a;
+  background: rgba(224, 163, 58, 0.1);
+  font-size: 14px;
+  color: var(--text);
+}
+.sample-banner strong { color: #e0a33a; }
+.sample-data .stats-grid,
+.sample-data .match-list { opacity: 0.75; }
+
 /* top heroes reuse the match row layout, but aren't clickable */
 .match-row.hero-row { cursor: default; border-left-color: var(--accent, var(--border)); }
 .match-row.hero-row:hover { background: var(--bg); }
