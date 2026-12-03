@@ -805,6 +805,31 @@ img.avatar { object-fit: cover; }
   font-size: 14px;
 }
 
+/* ================= CS2 + Marvel Rivals profile stats ================= */
+/* recent form: row of W / L chips */
+.form-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 20px; }
+.form-chip {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--bg);
+}
+.form-chip.win  { color: var(--win, #3fb950); border: 1px solid var(--win, #3fb950); }
+.form-chip.loss { color: var(--brand); border: 1px solid var(--brand); }
+
+/* Marvel Rivals player header: rank icon + name */
+.rivals-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.rivals-header strong { color: #fff; font-size: 1.1rem; }
+.rivals-rank-icon { width: 44px; height: 44px; object-fit: contain; }
+
+/* top heroes reuse the match row layout, but aren't clickable */
+.match-row.hero-row { cursor: default; border-left-color: var(--accent, var(--border)); }
+.match-row.hero-row:hover { background: var(--bg); }
+
 /* ================= Small screens (keep this at the very bottom) ================= */
 @media (max-width: 800px) {
   .hero { grid-template-columns: 1fr; gap: 24px; text-align: center; }
