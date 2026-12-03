@@ -97,6 +97,13 @@ export async function fetchRivals(uid) {
   if (res.status === 429) throw new Error("Marvel Rivals stats are busy right now. Try again in a minute.");
   if (!res.ok) throw new Error(`Couldn't load Marvel Rivals stats (error ${res.status}).`);
 
+  // got the website instead of data: the site being used doesn't have the /api Worker route yet
+  if (!res.headers.get("content-type")?.includes("application/json")) {
+    throw new Error(
+      "Marvel Rivals stats aren't available on this version of the site yet. The stats server only works once this branch is deployed."
+    );
+  }
+
   const raw = await res.json();
   if (import.meta.env.DEV) console.debug("Marvel Rivals response:", raw);
 
