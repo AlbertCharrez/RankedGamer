@@ -1,7 +1,6 @@
 import { games } from "../features/games/games";
 import { steamProfileUrl } from "../features/profile/accounts";
 import Avatar from "../features/profile/Avatar";
-import GameCard from "../features/games/GameCard";
 import ProfileGameStats from "../features/profile/ProfileGameStats";
 
 export default function ProfileTab({ user, isOwn, onOpenTab, onEdit, onLinkAccounts, onLogout, onBackToMe }) {
@@ -69,24 +68,13 @@ export default function ProfileTab({ user, isOwn, onOpenTab, onEdit, onLinkAccou
         </div>
       </div>
 
-      {myGames.length > 0 && (
-        <>
-          <h2>Stats</h2>
-          <ProfileGameStats user={user} isOwn={isOwn} onLinkAccounts={onLinkAccounts} />
-        </>
-      )}
-
-      <h2>{isOwn ? "Games I play" : `Games ${user.name} plays`}</h2>
+      <h2>Stats</h2>
       {myGames.length === 0 ? (
         <p className="muted">
-          {isOwn ? "No games picked yet. Click Edit profile to add some." : "No games listed."}
+          {isOwn ? "No games picked yet. Click Edit Profile to add some." : "No games listed."}
         </p>
       ) : (
-        <section className="game-grid">
-          {myGames.map((g) => (
-            <GameCard key={g.id} game={g} onClick={() => onOpenTab(g.id)} />
-          ))}
-        </section>
+        <ProfileGameStats user={user} isOwn={isOwn} onLinkAccounts={onLinkAccounts} />
       )}
     </div>
   );
