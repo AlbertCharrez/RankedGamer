@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { games } from "../games/games";
 import DeadlockPanel from "../deadlock/DeadlockPanel";
+import DeadlockStats from "../deadlock/DeadlockStats";
+import RankComparison from "../games/RankComparison";
+import StatsPanel from "../games/StatsPanel";
+import CS2ProfileStats from "../cs2/CS2ProfileStats";
+import { cs2CacheKey } from "../cs2/cs2";
+import RivalsProfileStats from "../rivals/RivalsProfileStats";
+import { rivalsCacheKey } from "../rivals/rivals";
 
 export default function ProfileGameStats({ user, isOwn, onLinkAccounts }) {
   const myGames = games.filter((g) => user.games.includes(g.id));
@@ -30,7 +37,32 @@ export default function ProfileGameStats({ user, isOwn, onLinkAccounts }) {
       </div>
     );
   } else if (game.id === "deadlock") {
-    panel = <DeadlockPanel steamId={user.steamId} recentCount={5} />;
+    panel = (
+      <DeadlockPanel steamId={user.steamId}>
+        {(refreshKey) => (
+          <>
+            <DeadlockStats steamId={user.steamId} recentCount={5} refreshKey={refreshKey} />
+            <RankComparison steamId={user.steamId} refreshKey={refreshKey} />
+          </>
+        )}
+      </DeadlockPanel>
+    );
+  } else if (game.id === "cs2") {
+    panel = (
+      <StatsPanel cacheKey={cs2CacheKey(user.steamId)}>
+        {(refreshKey, onLoaded) => (
+          <CS2ProfileStats steamId={user.steamId} recentCount={5} refreshKey={refreshKey} onLoaded={onLoaded} />
+        )}
+      </StatsPanel>
+    );
+  } else if (game.account === "rivals") {
+    panel = (
+      <StatsPanel cacheKey={rivalsCacheKey(user.rivalsUid)}>
+        {(refreshKey, onLoaded) => (
+          <RivalsProfileStats uid={user.rivalsUid} recentCount={5} refreshKey={refreshKey} onLoaded={onLoaded} />
+        )}
+      </StatsPanel>
+    );
   } else {
     panel = <div className="stats-card muted">{game.name} stats are coming soon.</div>;
   }
