@@ -15,14 +15,13 @@ import ResetPasswordModal from "./features/auth/ResetPasswordModal";
 import Avatar from "./features/profile/Avatar";
 import EditProfileModal from "./features/profile/EditProfileModal";
 import LinkAccountsModal from "./features/profile/LinkAccountsModal";
-import { fetchProfile, fetchProfileByUsername, logOut } from "./features/profile/accounts";
-
-// games
-import { games } from "./features/games/games";
 
 // shared
 import SupportModal from "./components/SupportModal";
 import { supabase } from "./lib/supabaseClient";
+import { fetchProfile, fetchProfileByUsername, logOut } from "./features/profile/accounts";
+import { games } from "./features/games/games";
+import DeadlockTab from "./features/deadlock/DeadlockTab";
 
 const TAB_IDS = ["home", ...games.map((g) => g.id), "profile"];
 const DEFAULT_TITLE = "RankedGamer: Deadlock, CS2 & Marvel Rivals Stats";
@@ -145,24 +144,45 @@ export default function App() {
   };
 
   const tabs = {
-    home: { label: "Home", content: <HomeTab onOpenTab={setActiveTab} onOpenProfile={openProfile} /> },
-    ...Object.fromEntries(
-      games.map((g) => [
-        g.id,
-        {
-          label: g.name,
-          content: (
-            <GameTab
-              game={g}
-              person={person}
-              isOwn={isOwn}
-              onClearViewed={viewedUser ? backToMe : null}
-              onLinkAccounts={() => setModal("link")}
-            />
-          ),
-        },
-      ])
-    ),
+home: {
+  label: "Home",
+  content: (
+    <HomeTab
+      onOpenTab={setActiveTab}
+      onOpenProfile={openProfile}
+    />
+  ),
+},
+
+...Object.fromEntries(
+  games.map((g) => [
+    g.id,
+    {
+      label: g.name,
+      content: (
+        <GameTab
+          game={g}
+          person={person}
+          isOwn={isOwn}
+          onClearViewed={viewedUser ? backToMe : null}
+          onLinkAccounts={() => setModal("link")}
+        />
+      ),
+    },
+  ])
+),
+
+deadlock: {
+  label: "Deadlock",
+  content: (
+    <DeadlockTab
+      isLoggedIn={!!user}
+      user={user}
+      onLoginClick={() => setModal("login")}
+      onSignupClick={() => setModal("signup")}
+    />
+  ),
+},
   };
 
   let content;
