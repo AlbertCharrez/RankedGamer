@@ -72,16 +72,22 @@ export async function fetchCs2(steamId) {
     throw new Error("CS2 stats aren't set up yet (VITE_FACEIT_API_KEY is missing).");
   }
 
-  const player = await faceit(`/players?game=cs2&game_player_id=${steamId}`);
-  let data = null;
+  // FACEIT stores the Steam ID under the game it was first linked to,
+  // so older accounts may only be findable under "csgo"
+  const player =
+    (await faceit(`/players?game=cs2&game_player_id=${steamId}`)) ??
+    (await faceit(`/players?game=csgo&game_player_id=${steamId}`));
 
-  if (player?.player_id) {
-    const [stats, history] = await Promise.all([
-      faceit(`/players/${player.player_id}/stats/cs2`),
-      faceit(`/players/${player.player_id}/games/cs2/stats?limit=20`).catch(() => null), // match list is optional
-    ]);
-    data = normalize(player, stats, history);
-  }
+  if (import.meta.env.DEV) console.debug("FACEIT lookup for", steamId, "->", player?.nickname ?? "not found");
+
+  // not found: don't save it, so a newly linked account shows up on the next load
+  if (!player?.player_id) return null;
+
+  const [stats, history] = await Promise.all([
+    faceit(`/players/${player.player_id}/stats/cs2`).catch(() => null), // no CS2 matches yet -> just level/ELO
+    faceit(`/players/${player.player_id}/games/cs2/stats?limit=20`).catch(() => null), // match list is optional
+  ]);
+  const data = normalize(player, stats, history);
 
   writeStore(key, data);
   return data;

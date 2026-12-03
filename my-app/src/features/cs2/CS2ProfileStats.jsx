@@ -30,8 +30,8 @@ export default function CS2ProfileStats({ steamId, recentCount = 5, refreshKey =
   if (state.status === "none") {
     return (
       <div className="stats-card muted">
-        No FACEIT account is linked to this Steam account. CS2 stats here come from FACEIT, so they show up once
-        this Steam account is used on FACEIT.
+        FACEIT didn't find an account for Steam ID {steamId}. CS2 stats here come from FACEIT, so check that this
+        is the same Steam account connected on your FACEIT profile.
       </div>
     );
   }
