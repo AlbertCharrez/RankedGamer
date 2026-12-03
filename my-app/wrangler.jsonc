@@ -9,7 +9,7 @@
     "run_worker_first": ["/api/*"]
   },
   "vars": {
-    "RIVALS_PLAYER_URL": ""
+    "RIVALS_PLAYER_URL": "https://marvelrivalsapi.com/api/v1/player/{uid}"
   },
   "routes": [
     { "pattern": "rankedgamer.com", "custom_domain": true }
