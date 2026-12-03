@@ -1,7 +1,7 @@
 import { useState } from "react";
 import ModalBackdrop from "../components/ModalBackdrop";
 
-const SUPPORT_EMAIL = "support@yourdomain.com"; // <-- change this
+const SUPPORT_EMAIL = "albertcharrez@gmail.com";
 
 const TOPICS = [
   "I can't log in",
