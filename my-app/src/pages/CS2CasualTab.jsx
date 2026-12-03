@@ -7,10 +7,8 @@ export default function CS2CasualTab({ onBack }) {
   const [playerData, setPlayerData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  // Change state name to searchQuery so it can hold nicknames OR Steam ids or steam urls
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch live data from FACEIT api allowing either nuicknames or steam ids
   useEffect(() => {
     const fetchFaceitData = async () => {
       if (!searchQuery) return;
@@ -19,10 +17,8 @@ export default function CS2CasualTab({ onBack }) {
 
       try {
         const trimmed = searchQuery.trim();
-        // Check if the input is a 17-digit Steam ID or Steam profile link simmilar to what the deadlock stuff uses
         const steamId = parseSteamId(trimmed);
 
-        // build correct endpoint
         const endpoint = steamId
           ? `https://open.faceit.com/data/v4/players?game=cs2&game_player_id=${steamId}`
           : `https://open.faceit.com/data/v4/players?nickname=${encodeURIComponent(trimmed)}`;
@@ -34,10 +30,10 @@ export default function CS2CasualTab({ onBack }) {
         });
 
         if (!response.ok) {
-        throw new Error(
-        `FACEIT API Error: ${response.status} - ${response.statusText}`
-      );
-}
+          throw new Error(
+            `FACEIT API Error: ${response.status} - ${response.statusText}`
+          );
+        }
 
         const data = await response.json();
         setPlayerData(data);
@@ -51,21 +47,21 @@ export default function CS2CasualTab({ onBack }) {
     fetchFaceitData();
   }, [searchQuery]);  
 
-  // Dynamically map API response to your stat cards (falling back to placeholders if loading)
+  // Updated to show casual/profile stats instead of FACEIT Level & ELO
   const casualCards = [
     { 
       type: 'combined', 
-      label: 'FACEIT Level', 
-      value: playerData?.games?.cs2?.skill_level ? `Level ${playerData.games.cs2.skill_level}` : 'N/A', 
-      sub: 'Skill Group', 
-      secondLabel: 'FACEIT ELO', 
-      secondValue: playerData?.games?.cs2?.faceit_elo?.toString() || '0', 
-      secondSub: 'Global Ranking' 
+      label: 'Player Profile', 
+      value: playerData?.nickname || 'Unknown', 
+      sub: 'FACEIT Nickname', 
+      secondLabel: 'Country', 
+      secondValue: playerData?.country?.toUpperCase() || 'N/A', 
+      secondSub: 'Region' 
     },
-    { type: 'rival', label: 'Last Match Status', player: playerData?.nickname || 'Unknown', headToHead: 'Active', detail: `Country: ${playerData?.country || 'N/A'}` },
+    { type: 'rival', label: 'Recent Activity', player: playerData?.nickname || 'Unknown', headToHead: 'Active', detail: `Membership: ${playerData?.membership_type || 'Free'}` },
     { label: 'Platform ID', value: playerData?.player_id ? 'Connected' : 'Unlinked', sub: 'FACEIT Verified' },
-    { label: 'Steam Status', value: playerData?.activated_games?.includes('cs2') ? 'Active' : 'Inactive', sub: 'CS2 Enabled' },
-    { label: 'Profile State', value: playerData?.status || 'Online', sub: 'Casual Queue' }
+    { label: 'CS2 Access', value: playerData?.activated_games?.includes('cs2') ? 'Enabled' : 'Inactive', sub: 'Game Status' },
+    { label: 'Queue State', value: playerData?.status || 'Online', sub: 'Casual Lobby' }
   ];
 
   return (
@@ -102,7 +98,6 @@ export default function CS2CasualTab({ onBack }) {
       {loading && <p style={{ color: '#fb923c', marginTop: '10px' }}>Loading live FACEIT stats...</p>}
       {error && <p style={{ color: '#ef4444', marginTop: '10px' }}>Error loading data: {error}</p>}
 
-      {/* Card Grid layout */}
       <div 
         style={{ 
           display: 'grid', 
