@@ -9,6 +9,7 @@ export default function CS2CasualTab({ onBack }) {
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Fetch live data from FACEIT api allowing either nicknames or steam ids
   useEffect(() => {
     const fetchFaceitData = async () => {
       if (!searchQuery) return;
@@ -47,7 +48,7 @@ export default function CS2CasualTab({ onBack }) {
     fetchFaceitData();
   }, [searchQuery]);  
 
-  // Updated to show casual/profile stats instead of FACEIT Level & ELO
+  // Casual stat cards (Focusing on profile, region, and activity status instead of ELO/Levels)
   const casualCards = [
     { 
       type: 'combined', 
@@ -93,11 +94,18 @@ export default function CS2CasualTab({ onBack }) {
       </button>
 
       <h2 style={{ marginBottom: '15px' }}>Casual CS2 Statistics</h2>
-      <SearchBubble onSearch={(query) => setSearchQuery(query)} />
+      
+      {/* Fixed SearchBubble props so input tracking works properly */}
+      <SearchBubble 
+        value={searchQuery} 
+        onChange={(e) => setSearchQuery(e.target.value)} 
+        placeholder="Search Steam ID or Nickname..." 
+      />
 
       {loading && <p style={{ color: '#fb923c', marginTop: '10px' }}>Loading live FACEIT stats...</p>}
       {error && <p style={{ color: '#ef4444', marginTop: '10px' }}>Error loading data: {error}</p>}
 
+      {/* Card Grid layout */}
       <div 
         style={{ 
           display: 'grid', 

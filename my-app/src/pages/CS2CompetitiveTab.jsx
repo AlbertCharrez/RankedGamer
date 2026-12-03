@@ -5,17 +5,19 @@ import { parseSteamId } from '../features/profile/accounts';
 
 export default function CS2CompetitiveTab({ onBack }) {
   const [playerData, setPlayerData] = useState(null);
+  const [cs2Stats, setCs2Stats] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch live FACEIT stats supporting nicknames or Steam IDs/URLs
+  // Fetch live FACEIT stats and lifetime stats supporting nicknames or Steam IDs/URLs
   useEffect(() => {
     const fetchFaceitData = async () => {
       if (!searchQuery) return;
       setLoading(true);
       setError(null);
       setPlayerData(null);
+      setCs2Stats(null);
 
       try {
         const trimmed = searchQuery.trim();
@@ -25,18 +27,29 @@ export default function CS2CompetitiveTab({ onBack }) {
           ? `https://open.faceit.com/data/v4/players?game=cs2&game_player_id=${steamId}`
           : `https://open.faceit.com/data/v4/players?nickname=${encodeURIComponent(trimmed)}`;
 
-        const response = await fetch(endpoint, {
-          headers: {
-            Authorization: `Bearer ${import.meta.env.VITE_FACEIT_API_KEY}`,
-          },
-        });
+        const headers = {
+          Authorization: `Bearer ${import.meta.env.VITE_FACEIT_API_KEY}`,
+        };
 
+        const response = await fetch(endpoint, { headers });
         if (!response.ok) {
           throw new Error(`Failed to fetch player stats (${response.statusText})`);
         }
 
         const data = await response.json();
         setPlayerData(data);
+
+        // Fetch lifetime stats using player_id
+        if (data?.player_id) {
+          const statsRes = await fetch(
+            `https://open.faceit.com/data/v4/players/${data.player_id}/stats/cs2`,
+            { headers }
+          );
+          if (statsRes.ok) {
+            const statsData = await statsRes.json();
+            setCs2Stats(statsData?.lifetime || null);
+          }
+        }
       } catch (err) {
         setError(err.message);
       } finally {
@@ -47,7 +60,21 @@ export default function CS2CompetitiveTab({ onBack }) {
     fetchFaceitData();
   }, [searchQuery]);  
 
-  // Dynamically map API response to your competitive card UI
+  // Calculate stats for competitive cards
+  const totalMatches = Number(cs2Stats?.Matches || 0);
+  const totalWins = Number(cs2Stats?.Wins || 0);
+  const totalLosses = Math.max(0, totalMatches - totalWins);
+  const hsPercent = cs2Stats?.['Average Headshots %']
+    ? `${cs2Stats['Average Headshots %']}%`
+    : 'N/A';
+
+  const recentResults = cs2Stats?.['Recent Results'] || [];
+  const recentWins = recentResults.filter((r) => r === '1').length;
+  const recentDisplay = recentResults.length > 0
+    ? `${recentWins} / ${recentResults.length}`
+    : 'N/A';
+
+  // 8 Competitive Cards
   const competitiveCards = [
     { 
       type: 'combined', 
@@ -57,6 +84,25 @@ export default function CS2CompetitiveTab({ onBack }) {
       secondLabel: 'FACEIT ELO', 
       secondValue: playerData?.games?.cs2?.faceit_elo?.toString() || '0', 
       secondSub: 'Global Ranking' 
+    },
+    {
+      type: 'combined',
+      label: 'Total Wins',
+      value: totalMatches ? totalWins.toString() : 'N/A',
+      sub: 'Career Victories',
+      secondLabel: 'Win / Loss',
+      secondValue: totalMatches ? `${totalWins}W - ${totalLosses}L` : '0W - 0L',
+      secondSub: `${cs2Stats?.['Win Rate %'] || 0}% Win Rate`,
+    },
+    {
+      label: 'Recent Form',
+      value: recentDisplay,
+      sub: `Last ${recentResults.length || 10} Games Won`,
+    },
+    {
+      label: 'Career Headshot %',
+      value: hsPercent,
+      sub: 'Precision Rating',
     },
     { 
       type: 'combined', 
@@ -101,13 +147,11 @@ export default function CS2CompetitiveTab({ onBack }) {
 
       <h2 style={{ marginBottom: '15px' }}>Competitive CS2 Statistics</h2>
       
-      {/* Search input wired to state */}
       <SearchBubble onSearch={(query) => setSearchQuery(query)} />
 
       {loading && <p style={{ color: '#fb923c', marginTop: '10px' }}>Loading live FACEIT stats...</p>}
       {error && <p style={{ color: '#ef4444', marginTop: '10px' }}>Error loading data: {error}</p>}
 
-      {/* Card Grid structure preserving your exact UI */}
       <div 
         style={{ 
           display: 'grid', 
